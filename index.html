@@ -1,0 +1,113 @@
+<!--
+Instagram PWA Wrapper (single-file)
+How to use:
+1) Host this file on any static hosting (GitHub Pages, Netlify, Vercel) OR open it via Safari from a HTTPS-hosted URL.
+2) Open the hosted URL in Safari on your iPhone.
+3) Tap Share -> Add to Home Screen. The app will launch in "standalone" mode and then open instagram.com in the same window.
+
+Notes:
+- iOS requires an HTTPS-hosted URL for proper PWA behavior and Add to Home Screen to work reliably.
+- Instagram may prevent embedding in iframes; this wrapper opens Instagram in the top-level window to avoid embedding restrictions.
+- This wrapper does NOT bypass any restrictions, bans, or login protections from Instagram. It only provides a thin web-app shell that launches Instagram in standalone mode.
+- If you want me to put this on GitHub Pages for you, tell me and I can give step-by-step commands.
+-->
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Instagram — Web App</title>
+  <meta name="description" content="Instagram Web (PWA style) — wrapper to add Instagram to your Home Screen" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <style>
+    :root{--bg:#fff;--accent:#262626;--muted:#666}
+    html,body{height:100%;margin:0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#fafafa,#fff);color:var(--accent)}
+    .card{width:min(720px,92%);max-width:720px;background:linear-gradient(180deg,#fff,#fcfcfc);border-radius:16px;box-shadow:0 8px 28px rgba(20,20,20,0.06);padding:22px;text-align:center}
+    h1{margin:6px 0 8px;font-size:18px}
+    p{margin:0 0 16px;color:var(--muted)}
+    .btn{display:inline-block;padding:12px 18px;margin:6px;border-radius:12px;background:#007aff;color:#fff;text-decoration:none;font-weight:600}
+    .link{background:transparent;border:0;color:#007aff;padding:8px}
+    footer{margin-top:12px;font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='72' height='72'><rect rx='10' width='48' height='48' fill='%23fff'/><path d='M34 8H14a6 6 0 00-6 6v20a6 6 0 006 6h20a6 6 0 006-6V14a6 6 0 00-6-6zm-10 8a8 8 0 110 16 8 8 0 010-16zm10-4a2 2 0 110 4 2 2 0 010-4z' fill='%23e1306c'/></svg>" alt="instagram" style="width:72px;height:72px">
+    <h1>Instagram — تطبيق ويب خفيف</h1>
+    <p>اضغط "افتح الإنستغرام" لفتح Instagram.com داخل نافذة التطبيق. لإضافة أيقونة على الشاشة الرئيسية: افتح هذه الصفحة في Safari ثم اختر "Add to Home Screen".</p>
+
+    <div>
+      <a id="openBtn" class="btn">افتح الإنستغرام</a>
+      <a id="refreshBtn" class="btn" style="background:#34c759">تحديث الصفحة</a>
+    </div>
+
+    <footer>
+      إذا أردت تثبيته كـ PWA (Add to Home Screen) — استضف الصفحة على موقع HTTPS مثل GitHub Pages، ثم افتحها في Safari و"Add to Home Screen".
+    </footer>
+  </div>
+
+  <script>
+    // Create a manifest dynamically so this single-file project works when hosted
+    const manifest = {
+      name: 'Instagram — Web App',
+      short_name: 'InstagramWeb',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#ffffff',
+      theme_color: '#ffffff',
+      icons: [
+        {src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAAB4Y1b9AAAACXBIWXMAAAsSAAALEgHS3X78AAABH0lEQVR42u2X0Q2DMAxFX8g7oA6oA6oA6oA7oE6oA6oA7oQ7qA8hZQmZt7nZ4kqf2m9O7g8H4A/DJrNwQm2rAOjYbI5zAfwG8NZh1f4C8CZs1M4kO3C5YbE5g1gG6w6m2A1gI8w0w7wQ+Q/0H2pC7c1y6w16YK0T+6y1gE7wI8uZ7qQ6wG0w2wQp0qf0Xe5H8aJr3mH9gA8w2w7gWq+V8S6tH4l0E5w3gqgD8I0y7z3+gXgT8w1gG6y6m2A1gI8w0w7wQ5Q/0H2pC7c1y6w16YK0T+6y1gE7wI8uZ7qQ6wG0w2wQp0qf0Xe5H8aJr3mH9gA8w2w7gWq+V8S6tH4l0E5w3gqgD8I0y7z3+gXgT8w1gG6y6m2A1gI8w0w7wQ5Q/0H2pC7c1y6w16YK0T+6y1gE7wI8uZ7qQ6wG0yHgJ8QvM1kXsf3gAAAABJRU5ErkJggg==', sizes:'64x64', type:'image/png'}
+      ]
+    };
+
+    const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifestURL;
+    document.head.appendChild(link);
+
+    // Create a tiny service worker on the fly to show offline shell
+    if ('serviceWorker' in navigator) {
+      const swCode = `self.addEventListener('install', e => {self.skipWaiting();});
+      self.addEventListener('activate', e => {self.clients.claim();});
+      self.addEventListener('fetch', e => {
+        const url = new URL(e.request.url);
+        if (url.origin === location.origin) {
+          e.respondWith(fetch(e.request).catch(()=>caches.match('/offline-shell')));
+        }
+      });`;
+
+      const swBlob = new Blob([swCode], {type: 'application/javascript'});
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(()=>{/* ignore register errors */});
+    }
+
+    // Buttons
+    document.getElementById('openBtn').addEventListener('click', ()=>{
+      // Open in same window so the stand-alone PWA session is used when launched from Home Screen
+      location.href = 'https://www.instagram.com/';
+    });
+    document.getElementById('refreshBtn').addEventListener('click', ()=>location.reload());
+
+    // Friendly hint for iOS: show short instructions when opened in Safari
+    function isiOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    }
+    if (isiOS()) {
+      // Show small alert only once
+      if (!localStorage.getItem('pwaHintShown')) {
+        setTimeout(()=>{
+          alert('لإضافة هذا التطبيق إلى الشاشة الرئيسية: اضغط زر المشاركة في Safari ثم اختر "Add to Home Screen".');
+          localStorage.setItem('pwaHintShown','1');
+        },900);
+      }
+    }
+  </script>
+</body>
+</html>
